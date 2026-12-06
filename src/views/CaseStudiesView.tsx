@@ -1,18 +1,20 @@
 import { SectionTitle, useFmt } from "../components/controls";
-import { CASES, pickText, productName } from "../data";
+import { pickText } from "../data";
 import { useI18n } from "../i18n";
 import { useSim } from "../state/SimContext";
+import { useScopeData } from "../state/ScopeDataContext";
 
 export default function CaseStudiesView() {
   const { t, lang } = useI18n();
   const fmt = useFmt();
   const sim = useSim();
+  const { cases, productName } = useScopeData();
 
   return (
     <div className="p-6 space-y-4">
       <p className="text-sm text-slate2 max-w-3xl">{t("cases.intro")}</p>
 
-      {CASES.map((c) => {
+      {cases.map((c) => {
         const facts = c.facts.map((f) => ({ text: pickText(f.text, lang), status: f.status }));
 
         return (
@@ -65,7 +67,7 @@ export default function CaseStudiesView() {
               </div>
               <div className="bg-canvas border border-hairline rounded-card p-2">
                 <span className="text-muted">{t("sim.monitoring")} </span>
-                <span className="font-mono">μ = {c.policy.mu.toFixed(2)}</span>
+                <span className="font-mono">μ = {fmt(c.policy.mu, 2, 2)}</span>
               </div>
             </div>
           </div>

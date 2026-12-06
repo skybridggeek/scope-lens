@@ -1,6 +1,5 @@
-//! Loads `data/scope-data.json` — the single editable source for products
-//! and wilayas. The frontend reads the same file (src/data.ts); keep the
-//! defaults below identical to the ones there.
+//! Loads the bundled starter dataset used by backend defaults. The frontend
+//! reads this same file as its initial data and can save runtime edits separately.
 
 use serde::Deserialize;
 

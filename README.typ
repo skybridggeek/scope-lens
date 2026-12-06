@@ -16,7 +16,7 @@
   stroke: (left: 2pt + rgb("#0D9488")),
   inset: 9pt,
 )[
-  *All numbers shipped with the app are illustrative demo data.* They are calibrated to look plausible (potatoes, bananas, table oil) and are clearly labelled as such in the UI and in every PDF. The app is built so that official data can replace them by editing a handful of files — see #link(<data>)[Updating the data].
+  *All numbers shipped with the app are illustrative demo data.* They are calibrated to look plausible (potatoes, bananas, table oil) and are clearly labelled as such in the UI and in every PDF. Replace them using the in-app Data Editor or by updating the starter dataset — see #link(<data>)[Updating the data].
 ]
 
 == Contents
@@ -26,7 +26,7 @@
   inset: 4pt,
   stroke: none,
   [#link(<what-the-app-does>)[1. What the app does]], [#link(<running-it>)[2. Running it]],
-  [#link(<five-screens>)[3. The five screens]], [#link(<formulas>)[4. Formulas]],
+  [#link(<six-screens>)[3. The six screens]], [#link(<formulas>)[4. Formulas]],
   [#link(<economic-model>)[5. How the economic model works]], [#link(<architecture>)[6. How the app is built (architecture)]],
   [#link(<pdf-pipeline>)[7. The PDF export pipeline]], [#link(<data>)[8. Updating the data (products, wilayas, cases)]],
   [#link(<translations>)[9. Translations and branding]], [#link(<tests>)[10. Tests and verification]],
@@ -40,7 +40,7 @@ You pick a commodity, move policy sliders (ceiling price, subsidy, stock release
 
 - how much food reaches the *official channel* vs. leaks to the *parallel market*,
 - the *shortage* (queues) at the ceiling price,
-- the *parallel-market price* that clears the leftover demand,
+- a *parallel-market price estimate* (a heuristic, not a fully solved market-clearing price),
 - the *fiscal cost* to the state (subsidy + stock logistics + enforcement),
 - the *change in household spending* vs. a free market,
 - and a *deadweight-loss* estimate.
@@ -90,7 +90,7 @@ npm run dev
 
 Open http://localhost:1420. The UI runs fully in the browser using a TypeScript mirror of the Rust engine; PDF export falls back to a normal browser download instead of a save dialog.
 
-= 3. The five screens <five-screens>
+= 3. The six screens <six-screens>
 
 #table(
   columns: (1.05fr, 3.95fr),
@@ -103,6 +103,7 @@ Open http://localhost:1420. The UI runs fully in the browser using a TypeScript 
   [*Wilaya Stock-Release Optimizer*], [Enter a national stock budget (tonnes); a linear program allocates it across wilayas to minimize priority-weighted shortage + transport cost. Per-wilaya allocated/unmet bars and efficiency score. Wilaya deficits, transport costs and priorities are editable in the table.],
   [*Algerian Case Studies*], [Two replayed episodes (banana ceiling spike, Apr 2025; potato autumn ceiling). "Load into simulator" copies the case's calibration + policy into the simulator so you can explore alternatives.],
   [*Methodology & Equations*], [The full model written out with KaTeX equations, parameter meanings, elasticity reference ranges, and honest limitations.],
+  [*Data Editor*], [Edit product calibrations and details, wilaya optimizer inputs, and case-study data. Changes persist on this device; import/export JSON backups to move them.],
 )
 
 The top bar holds the *language switcher (AR / FR / EN)* and *Export Policy Brief (PDF)*. Arabic switches the whole app to right-to-left, including charts and tables.
@@ -133,9 +134,9 @@ When the ceiling sits below cost-plus-margin, suppliers withhold supply from the
   $ Q_"reg" = (1 - theta) Q_"total", quad Delta Q_"shortage" = max(0, Q_d(P_(c,"ret")) - Q_"reg") $
 ]
 
-== Parallel market clearing
+== Parallel-market price estimate
 
-Unserved demand spills into the parallel market, met by diverted supply plus a risk premium rising with enforcement.
+The model estimates a parallel-market price from unmet demand, the estimated diverted quantity, and an enforcement risk premium. This is a heuristic estimate, not a market-clearing solution.
 
 #align(center)[
   $ P_"par" = P_(c,"ret") dot (1 + Delta Q_"shortage" / (Q_"par" + delta))^(1 / abs(epsilon_d)) dot (1 + kappa mu) $
@@ -144,6 +145,8 @@ Unserved demand spills into the parallel market, met by diverted supply plus a r
 #align(center)[
   $ Q_"par" = theta Q_"total" $
 ]
+
+*Important limitation:* the formula is still evaluated when the estimated diversion is zero (`Q_par = 0`). In that case the model can produce a very large price from the shortage and the small-quantity damper alone. The result is capped at *1,000,000 DZD/kg* as a numerical safeguard. That cap is not a forecast or a plausible market price; treat extreme results, especially the cap, as an indication that this heuristic is outside its useful range.
 
 == Welfare, fiscal & household metrics
 
@@ -200,7 +203,9 @@ Free market: p* = p0, q* = q0
 2. *Margin squeeze* = how far the ceiling sits below the competitive cost-plus-margin price `c0·(1+m0)`. The deeper the squeeze and the weaker the enforcement `mu`, the more suppliers divert to the parallel market: `theta = 1 − exp(−alpha · squeeze · (1−mu)^beta)` (0 when there is no squeeze).
 3. Official quantity `q_reg = (1−theta)·Q`; parallel quantity `q_par = theta·Q`.
 4. *Shortage* = `max(0, Qd(p_c) − q_reg)`.
-5. *Parallel price* clears the unmet demand against the diverted quantity, with a small-quantity damper `delta` and an enforcement risk premium `kappa·mu`: `p_par = p_c · (1 + shortage/(q_par + delta))^(1/|eps_d|) · (1 + kappa·mu)`.
+5. *Parallel-price estimate* uses unmet demand, the diverted quantity, a small-quantity damper `delta`, and an enforcement risk premium `kappa·mu`: `p_par = p_c · (1 + shortage/(q_par + delta))^(1/|eps_d|) · (1 + kappa·mu)`.
+
+This price is a heuristic, not a solved market-clearing equilibrium. It is calculated even when `q_par = 0`; a large result is capped at *1,000,000 DZD/kg* to prevent numerical runaway. The cap is only a software safety limit, not a real-world estimate. Do not interpret it as a plausible price forecast.
 
 *Fiscal cost* (million DZD) = `subsidy·(q_reg+q_par)/1e6 + c_stock·stock_release + c_enf·mu²`. *Household spending change* compares `p_avg·Q` (volume-weighted official/parallel price) with baseline spending `p*·Qd(p*)`. *DWL* = Harberger triangle on the shortage plus rent dissipation on diverted quantity.
 
@@ -251,6 +256,7 @@ Rust commands exposed to the UI (`src-tauri/src/main.rs`):
   [`export_pdf`], [builds the PDF bytes from a fully localized report payload],
   [`write_pdf`], [writes bytes to the path chosen in the save dialog],
   [`get_logo_asset`], [finds the logo file for the PDF header],
+  [`load_scope_data` / `save_scope_data`], [loads and saves the user's data override],
 )
 
 `src/api.ts` wraps every command with a browser fallback to `src/engine.ts`, so the identical UI works with or without the native shell.
@@ -264,13 +270,15 @@ Rust commands exposed to the UI (`src-tauri/src/main.rs`):
 
 = 8. Updating the data (products, wilayas, cases) <data>
 
-*Everything lives in one file: `data/scope-data.json`.* Both the Rust backend and the frontend read it, so you edit it once — no code changes, no duplicate lists, no translation files to touch. The file starts with a `_README` block that explains every field.
+Use the *Data Editor* in the sidebar to edit products, wilaya optimizer inputs, and case studies. Changes are saved in the app's writable data directory and used across the simulator, optimizer, comparison, and case-study views. Use *Export backup* or *Import JSON* to move data between devices. The source file `data/scope-data.json` remains the starter dataset and can still be edited manually; manually changed source data must be rebuilt into the app. Its `_README` block documents every field.
 
 The file has three lists:
 
 - `products` — the commodities in the simulator selector, comparison and PDF.
 - `wilayas` — the rows of the stock-release optimizer.
 - `cases` — the study-case cards; "Load into simulator" works automatically.
+
+The editor validates changes before saving and provides a restore-starter-data action. Browser preview stores edits in local storage; the native app stores them in its app data directory.
 
 == 8.1 Adding a product
 
@@ -369,7 +377,7 @@ Frontend checks: `npx tsc --noEmit` (types) and `npm run build` (production bund
 ```text
 ├── SPEC.md                     authoritative product/spec document
 ├── README.md                   this file
-├── data/scope-data.json        THE data file: products, wilayas, study cases (edit here)
+├── data/scope-data.json        starter data: products, wilayas, study cases
 ├── package.json                frontend scripts (dev / build / tauri)
 ├── scripts/
 │   └── gen-pdf-fixture.mts     regenerates Rust PDF contract fixtures from TS code
@@ -377,14 +385,15 @@ Frontend checks: `npx tsc --noEmit` (types) and `npm run build` (production bund
 │   ├── App.tsx                 shell: top bar + sidebar + view switch
 │   ├── api.ts                  IPC wrappers with browser fallbacks
 │   ├── engine.ts               TS mirror of the Rust economics
-│   ├── data.ts                 loads data/scope-data.json (defaults, names, cases)
+│   ├── data.ts                 data schema, validation, and normalization
 │   ├── pdfReport.ts            builds the PDF payload (tables + vector chart)
 │   ├── useExportPdf.ts         export flow: sanitize → invoke → save dialog
 │   ├── types.ts                shared serde-mirroring types
 │   ├── i18n/                   en / fr / ar dictionaries + provider
 │   ├── state/SimContext.tsx    global simulator state
+│   ├── state/ScopeDataContext.tsx persisted editable data
 │   ├── components/             TopBar, Sidebar, charts, controls, logo
-│   └── views/                  the five screens
+│   └── views/                  simulator, optimizer, cases, editor, and analysis screens
 └── src-tauri/                  Rust backend + native packaging
     ├── tauri.conf.json         window, bundle (MSI), dev/build commands
     ├── capabilities/           IPC permissions (dialog save)
@@ -397,7 +406,7 @@ Frontend checks: `npx tsc --noEmit` (types) and `npm run build` (production bund
         └── model/
             ├── market.rs       calibration/policy/outcome structs + simulation
             ├── scenarios.rs    four regimes + elasticity sensitivity
-            ├── data.rs         reads data/scope-data.json (shared with frontend)
+            ├── data.rs         reads the embedded starter dataset
             ├── optimizer.rs    wilaya LP + default wilayas from the data file
             └── presets.rs      product presets from the data file
 ```
@@ -412,7 +421,8 @@ Frontend checks: `npx tsc --noEmit` (types) and `npm run build` (production bund
   [*Symptom*], [*Fix*],
   [`cargo run` / `tauri dev`: "Port 1420 already in use"], [Another dev server owns the port. Use `cargo run --no-default-features` in `src-tauri`, or stop the other server first.],
   [Browser preview: PDF button downloads instead of showing a save dialog], [Expected outside the native app; the save dialog exists only in the Tauri window.],
-  [Edited `data/scope-data.json` but the running app shows old numbers], [The native binary embeds the data file at compile time — restart `cargo run` (or rebuild the MSI). In dev mode the frontend hot-reloads, but the Rust side needs a restart.],
+  [Edited `data/scope-data.json` but the running app shows old numbers], [The native binary embeds the starter data at build time — rebuild the app. Changes saved through the Data Editor are stored separately in the app data directory and load on startup.],
+  [Parallel-market price reaches 1,000,000 DZD/kg], [This is the model's numerical safety cap, not a forecast. The heuristic can still return a high value when diversion is zero; see Section 5.],
   [Arabic PDF shows empty boxes], [A character missing from the embedded font slipped through. The sanitizer in `src/useExportPdf.ts` strips the known offenders; extend `PDF_CHAR_FIXES` if you introduce new symbols.],
   [Arabic brackets look inverted in a PDF], [Should not happen anymore: `shape_text` in `src-tauri/src/pdf.rs` mirrors paired punctuation in RTL runs. If you add new bracket-like characters, extend `mirror_char`.],
   [Installer build fails on Windows], [Ensure Rust MSVC toolchain + Visual Studio Build Tools (C++ workload) and WebView2 runtime are installed.],

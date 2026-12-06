@@ -3,8 +3,8 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { useCallback, useState } from "react";
 import { api } from "./api";
 import { useFmt } from "./components/controls";
-import { productName } from "./data";
 import { useI18n } from "./i18n";
+import { useScopeData } from "./state/ScopeDataContext";
 import { buildCurve, buildScenarioTable, type PdfReport } from "./pdfReport";
 import { useSim } from "./state/SimContext";
 
@@ -42,6 +42,7 @@ function sanitizeReport<T>(value: T): T {
 export function useExportPdf() {
   const { t, lang, tr } = useI18n();
   const fmt = useFmt();
+  const { productName } = useScopeData();
   const { commodityId, calibration, policy, outcome } = useSim();
   const [busy, setBusy] = useState(false);
 

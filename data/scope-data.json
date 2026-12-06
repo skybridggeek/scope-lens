@@ -1,13 +1,13 @@
 {
   "_README": [
-    "SCOPE Lens data file. This is the ONLY file you need to edit to add or change products, wilayas, or study cases. The app reads it automatically - no other code changes are needed.",
+    "SCOPE Lens starter data file. You can edit products, wilayas, and study cases in the in-app Data Editor, or edit this starter file manually.",
     "HOW TO ADD SOMETHING: copy an existing block below (including its curly braces and the comma after it), paste it at the end of the same list, then change its values. Keep the quotes, commas and braces exactly as they are - this file must stay valid JSON.",
     "NAMES: every name/text has three versions: en (English), fr (French), ar (Arabic). You may fill only one language; the app falls back to the others automatically.",
     "PRODUCTS - required fields: id (short unique word, letters/numbers/underscores only), name, price (usual market price, DZD/kg), quantity (tonnes traded per period), cost (producer cost, DZD/kg).",
     "PRODUCTS - optional fields (delete them to use the default): demand_sensitivity (how strongly buyers react to price, negative, default -0.4), supply_sensitivity (how strongly producers react, positive, default 0.6), markup (usual trader margin fraction, default 0.2), ceiling (suggested retail ceiling DZD/kg, default = 2/3 of price), producer_ceiling (suggested producer ceiling DZD/kg, default 0 = none), subsidy (suggested subsidy DZD/kg, default 0), stock_release (suggested stock release tonnes, default 0), advanced (alpha/beta/delta/kappa model tuning, defaults 3/2/100/0.1).",
     "WILAYAS - required fields: id, name, deficit (tonnes short per period). Optional: transport (cost to reach it, DZD/kg, default 10), priority (0 to 1, higher = served first, default 0.8).",
     "CASES - required fields: id, product (the id of a product listed above), title, date, body. Optional: focus (the small 'Focus: ...' line; if omitted it is built from the product name), facts (list of {text, status} where status is 'verified' or 'press'), calibration (any product field to override for this case, e.g. demand_sensitivity or advanced.delta), policy (ceiling, producer_ceiling, subsidy, stock_release, monitoring 0-1; omitted ceiling means no ceiling).",
-    "After editing, rebuild the app (npm run tauri build) to see your changes in the installed version."
+    "Changes saved in the Data Editor persist in the app data directory. Manual edits to this starter file require rebuilding the app (npm run tauri build)."
   ],
 
   "products": [

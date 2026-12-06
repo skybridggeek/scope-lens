@@ -7,6 +7,7 @@ const NAV_ITEMS: { key: ViewKey; icon: string }[] = [
   { key: "optimizer", icon: "M12 3v18m-7-9h14" },
   { key: "cases", icon: "M5 4h14v16H5zM9 8h6M9 12h6" },
   { key: "methodology", icon: "M7 4h10v6a5 5 0 01-10 0zM12 15v5" },
+  { key: "data", icon: "M4 5h16M4 12h16M4 19h16M8 5v0m4 7v0m-4 7v0" },
 ];
 
 export default function Sidebar({

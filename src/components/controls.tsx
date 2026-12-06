@@ -1,20 +1,26 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../i18n";
 
-/** Number formatting with Latin digits (ar-DZ convention) and tabular alignment. */
+/** Locale-aware number formatting with consistent separators and tabular alignment. */
 export function useFmt() {
   const { lang } = useI18n();
   const locale = lang === "ar" ? "ar-DZ" : lang;
-  return (value: number, maxDigits = 0) => {
+  return (value: number, maxDigits = 0, minDigits = 0) => {
     if (!Number.isFinite(value)) return "—";
     // Extreme model outputs (runaway scarcity) would otherwise print as 100+
     // digit strings; compact notation keeps them readable and within layout.
     const compact = Math.abs(value) >= 100_000;
-    return new Intl.NumberFormat(locale, {
-      maximumFractionDigits: compact ? 1 : maxDigits,
-      minimumFractionDigits: 0,
+    const minimumFractionDigits = compact ? Math.min(minDigits, 1) : minDigits;
+    const formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: Math.max(compact ? 1 : maxDigits, minimumFractionDigits),
+      minimumFractionDigits,
       notation: compact ? "compact" : "standard",
-    }).format(value);
+    });
+    return formatter.formatToParts(value).map((part) => {
+      if (part.type === "group") return ",";
+      if (part.type === "decimal") return ".";
+      return part.value;
+    }).join("");
   };
 }
 

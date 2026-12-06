@@ -3,14 +3,15 @@ import ChannelBars from "../components/ChannelBars";
 import { KpiValue, SectionTitle, Slider, useFmt } from "../components/controls";
 import SupplyDemandChart from "../components/SupplyDemandChart";
 import TornadoChart from "../components/TornadoChart";
-import { productName } from "../data";
 import { useI18n } from "../i18n";
 import { useSim } from "../state/SimContext";
+import { useScopeData } from "../state/ScopeDataContext";
 
 export default function SimulatorView() {
   const { t, lang } = useI18n();
   const fmt = useFmt();
   const sim = useSim();
+  const { productName } = useScopeData();
   const { calibration: cal, policy, outcome: out, commodities, commodityId } = sim;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -125,7 +126,7 @@ export default function SimulatorView() {
             max={0.95}
             step={0.05}
             onChange={(v) => sim.setPolicy({ mu: v })}
-            display={policy.mu.toFixed(2)}
+            display={fmt(policy.mu, 2, 2)}
             hint={`${t("sim.monitoringWeak")} ←→ ${t("sim.monitoringStrict")}`}
           />
 
@@ -166,7 +167,7 @@ export default function SimulatorView() {
                   max={f.key === "eps_d" ? -0.02 : f.key === "eps_s" ? 2 : f.key === "m0" ? 1 : f.key === "kappa" ? 1 : f.key === "delta" ? 5000 : 500}
                   step={f.step}
                   onChange={(v) => sim.setCalibration({ [f.key]: v })}
-                  display={f.key.startsWith("eps") ? v_eps(cal[f.key]) : String(cal[f.key])}
+                  display={fmt(cal[f.key], 2, f.key.startsWith("eps") ? 2 : 0)}
                 />
               ))}
             </div>
@@ -203,8 +204,4 @@ export default function SimulatorView() {
       </div>
     </div>
   );
-}
-
-function v_eps(v: number): string {
-  return v.toFixed(2);
 }

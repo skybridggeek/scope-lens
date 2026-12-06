@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "../api";
-import { COMMODITY_PRESETS } from "../engine";
 import type { Calibration, CommodityPreset, Policy } from "../types";
 import { simulate } from "../engine";
+import { useScopeData } from "./ScopeDataContext";
 
 export interface QuickPreset {
   p_c_retail: number | null;
@@ -12,7 +11,7 @@ export interface QuickPreset {
 }
 
 interface SimState {
-  commodities: CommodityPreset[];
+  commodities: ReturnType<typeof useScopeData>["commodities"];
   commodityId: string;
   calibration: Calibration;
   policy: Policy;
@@ -46,17 +45,8 @@ export function SimProvider({
   children: ReactNode;
   navigate: (view: string) => void;
 }) {
-  // Seed synchronously from the local mirror (identical to the Rust
-  // presets) so first paint is complete; hydrate from the Rust backend
-  // when it answers.
-  const [commodities, setCommodities] = useState<CommodityPreset[]>(COMMODITY_PRESETS);
-  const [commodityId, setCommodityId] = useState(COMMODITY_PRESETS[0]?.id ?? "potatoes");
-
-  useEffect(() => {
-    api.getCommodities().then((list) => {
-      if (list.length > 0) setCommodities(list);
-    });
-  }, []);
+  const { commodities } = useScopeData();
+  const [commodityId, setCommodityId] = useState(commodities[0]?.id ?? "potatoes");
 
   const preset = commodities.find((c) => c.id === commodityId) ?? null;
 
@@ -71,6 +61,13 @@ export function SimProvider({
     setCalibrationOverride(null);
     setPolicyState(null);
   }, []);
+
+  useEffect(() => {
+    if (commodities.some((commodity) => commodity.id === commodityId)) return;
+    setCommodityId(commodities[0]?.id ?? "potatoes");
+    setCalibrationOverride(null);
+    setPolicyState(null);
+  }, [commodities, commodityId]);
 
   const setCalibration = useCallback(
     (patch: Partial<Calibration>) => {

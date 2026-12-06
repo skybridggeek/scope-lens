@@ -7,7 +7,9 @@ use model::market::{Calibration, Outcome, Policy};
 use model::optimizer::{self, OptimizationResult, WilayaInput};
 use model::presets::{commodity_presets, CommodityPreset};
 use model::scenarios::{self, ScenarioResult, SensitivityRow};
+use serde_json::Value;
 use std::path::PathBuf;
+use tauri::Manager;
 
 const LOGO_CANDIDATES: [&str; 3] = ["logo.png", "logo.svg", "logo.jpg"];
 
@@ -55,6 +57,41 @@ fn get_wilayas() -> Vec<WilayaInput> {
     optimizer::default_wilayas()
 }
 
+fn scope_data_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_data_dir()
+        .map(|dir| dir.join("scope-data.json"))
+        .map_err(|error| error.to_string())
+}
+
+/// Read the user's saved data, or fall back to the bundled starter dataset.
+#[tauri::command]
+fn load_scope_data(app: tauri::AppHandle) -> Result<String, String> {
+    match std::fs::read_to_string(scope_data_path(&app)?) {
+        Ok(contents) => Ok(contents),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            Ok(include_str!("../../data/scope-data.json").to_string())
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Persist validated JSON in the app's writable data directory.
+#[tauri::command]
+fn save_scope_data(app: tauri::AppHandle, contents: String) -> Result<(), String> {
+    let parsed: Value = serde_json::from_str(&contents).map_err(|error| error.to_string())?;
+    for section in ["products", "wilayas", "cases"] {
+        if !parsed.get(section).map(Value::is_array).unwrap_or(false) {
+            return Err(format!("scope-data.json must contain a {section} array"));
+        }
+    }
+
+    let path = scope_data_path(&app)?;
+    let dir = path.parent().ok_or("Unable to resolve app data directory")?;
+    std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+    std::fs::write(path, contents).map_err(|error| error.to_string())
+}
+
 /// Solve the wilaya allocation LP for a given national stock budget.
 #[tauri::command]
 fn optimize_wilayas(total_stock: f64, wilayas: Vec<WilayaInput>) -> OptimizationResult {
@@ -83,6 +120,8 @@ fn main() {
             compare_scenarios,
             sensitivity,
             get_wilayas,
+            load_scope_data,
+            save_scope_data,
             optimize_wilayas,
             export_pdf,
             write_pdf,

@@ -64,7 +64,7 @@ export default function ChannelBars({ out }: { out: Outcome }) {
       ))}
       <p className="text-[11px] text-muted">
         {t("sim.regChannel")}: {fmt(out.q_reg)} {t("units.tonnes")} · {t("sim.parChannel")}:{" "}
-        {fmt(out.q_par)} {t("units.tonnes")} · θ = {out.theta.toFixed(2)}
+        {fmt(out.q_par)} {t("units.tonnes")} · θ = {fmt(out.theta, 2, 2)}
       </p>
     </div>
   );

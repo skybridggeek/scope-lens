@@ -1,1 +1,1 @@
-export type ViewKey = "simulator" | "comparison" | "optimizer" | "cases" | "methodology";
+export type ViewKey = "simulator" | "comparison" | "optimizer" | "cases" | "methodology" | "data";

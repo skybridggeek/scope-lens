@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { AnimatedNumber, SectionTitle, useFmt } from "../components/controls";
-import { productName } from "../data";
 import { useI18n } from "../i18n";
 import { useSim } from "../state/SimContext";
+import { useScopeData } from "../state/ScopeDataContext";
 import type { ScenarioResult } from "../types";
 
 type MetricKey = "q_reg" | "shortage" | "p_par" | "fiscal_cost" | "household_spending_change_pct" | "theta" | "p_avg" | "dwl";
@@ -23,6 +23,7 @@ export default function ComparisonView() {
   const { t, lang } = useI18n();
   const fmt = useFmt();
   const sim = useSim();
+  const { productName } = useScopeData();
   const { calibration: cal, policy } = sim;
   const [rows, setRows] = useState<ScenarioResult[]>([]);
 

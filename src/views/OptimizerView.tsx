@@ -1,20 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { AnimatedNumber, SectionTitle, Slider, useFmt } from "../components/controls";
-import { wilayaName } from "../data";
 import { useI18n } from "../i18n";
-import type { OptimizationResult, WilayaInput } from "../types";
+import { useScopeData } from "../state/ScopeDataContext";
+import type { OptimizationResult } from "../types";
 
 export default function OptimizerView() {
   const { t, lang } = useI18n();
+  const { wilayas, wilayaName } = useScopeData();
   const fmt = useFmt();
-  const [wilayas, setWilayas] = useState<WilayaInput[]>([]);
   const [stock, setStock] = useState(15000);
   const [result, setResult] = useState<OptimizationResult | null>(null);
-
-  useEffect(() => {
-    api.getWilayas().then(setWilayas);
-  }, []);
 
   useEffect(() => {
     if (wilayas.length === 0) return;
@@ -50,7 +46,7 @@ export default function OptimizerView() {
                 <td className="py-2 px-3">{wilayaName(w.id, lang)}</td>
                 <td className="py-2 px-3 text-end font-mono" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(w.deficit)}</td>
                 <td className="py-2 px-3 text-end font-mono" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(w.transport)}</td>
-                <td className="py-2 px-3 text-end font-mono" style={{ fontVariantNumeric: "tabular-nums" }}>{w.priority.toFixed(2)}</td>
+                <td className="py-2 px-3 text-end font-mono" style={{ fontVariantNumeric: "tabular-nums" }}>{fmt(w.priority, 2, 2)}</td>
               </tr>
             ))}
           </tbody>
