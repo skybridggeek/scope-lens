@@ -1,5 +1,5 @@
 // ============================================================================
-// دراسة مسحية اقتصادية لمشروع SCOPE Lens
+// دراسة مسحية لمشروع SCOPE Lens
 // ============================================================================
 
 #let primary = rgb("#1B365D")   // كحلي هادئ للعناوين
@@ -13,7 +13,7 @@
 #let font-latin = ("Inter", "Segoe UI", "Liberation Sans")
 
 #set document(
-  title: "دراسة مسحية اقتصادية لمشروع SCOPE Lens",
+  title: "دراسة مسحية لمشروع SCOPE Lens",
   author: "فريق مشروع SCOPE Lens",
 )
 
@@ -109,11 +109,12 @@
   inset: (right: 12pt, y: 4pt),
 )[
   #text(size: 18pt, weight: "bold", fill: primary)[
-    دراسة مسحية اقتصادية لمشروع #text(dir: ltr, font: font-latin)[SCOPE Lens]
+    دراسة مسحية لمشروع #text(dir: ltr, font: font-latin)[SCOPE Lens]
   ]
   #v(3pt)
   #text(size: 10pt, fill: text-muted)[
     نموذج محاكاة وتقييم سياسات تسقيف الأسعار والدعم وتوزيع المخزون في السوق الجزائري
+    Subsidy and Cap Outcom Policy Evaluator
   ]
 ]
 
